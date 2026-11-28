@@ -1,0 +1,32 @@
+:root {
+  font-family: 'Segoe UI', sans-serif;
+  color: #24292c;
+  background: #fbfcfb;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --dac-brand: #0f6cbd;
+  --dac-link: #115ea3;
+  --dac-text: #242424;
+  --dac-muted: #616161;
+  --dac-surface: #fff;
+  --dac-canvas: #fafafa;
+  --dac-stroke: #d1d1d1;
+  --dac-divider: #e0e0e0;
+  --dac-success: #0e700e;
+  --dac-danger: #b10e1c;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+button, input, select { font: inherit; }
+button, a, input, select { -webkit-tap-highlight-color: transparent; }
+button, a { touch-action: manipulation; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+a { color: inherit; text-decoration: none; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--dac-brand); outline-offset: 4px; }
+button { color: inherit; }
+input[type='checkbox'], input[type='radio'] { accent-color: var(--dac-brand); }
+img { display: block; }
+button, a, input { transition: background-color .15s, border-color .15s, color .15s; }
+::selection { background: #bce7d7; color: #102a24; }
