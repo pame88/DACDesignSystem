@@ -1,11 +1,42 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Button, Checkbox, DrawerBody, DrawerFooter, DrawerHeader, DrawerHeaderNavigation, InlineDrawer, Input, Label, MessageBar, MessageBarBody, MessageBarTitle, PresenceBadge, Radio, RadioGroup, Select, Skeleton, SkeletonItem, Spinner, Tab, TabList, Tag, TagPicker, TagPickerControl, TagPickerGroup, TagPickerInput, TagPickerList, TagPickerOption, Tooltip } from '@fluentui/react-components'
+import { Button, Checkbox, DrawerBody, DrawerFooter, DrawerHeader, DrawerHeaderNavigation, InlineDrawer, Input, Label, Menu, MenuItem, MenuList, MenuPopover, MenuTrigger, MessageBar, MessageBarBody, MessageBarTitle, PresenceBadge, Radio, RadioGroup, Select, Skeleton, SkeletonItem, Spinner, SplitButton, Tab, TabList, Tag, TagPicker, TagPickerControl, TagPickerGroup, TagPickerInput, TagPickerList, TagPickerOption, Tooltip } from '@fluentui/react-components'
 import type { ComponentProps } from 'react'
-import { HelpIcon, RingerIcon, SettingsIcon, WaffleIcon } from '@fluentui/react-icons-mdl2'
+import { GlobalNavButtonIcon, HelpIcon, RingerIcon, SettingsIcon, WaffleIcon } from '@fluentui/react-icons-mdl2'
 import { Icon } from './icons'
 
 export function DacButton({ primary = false, className = '', ...props }: ComponentProps<typeof Button> & { primary?: boolean }) {
   return <Button appearance={primary ? 'primary' : 'secondary'} className={`dac-button ${className}`} {...props} />
+}
+
+const navigationGroups = [
+  { title: 'Solutions', items: [{ label: 'Dragon Copilot', icon: null }] },
+  { title: 'Environment configuration', items: [{ label: 'Organization', icon: 'organization' }, { label: 'Library', icon: 'library' }] },
+  { title: 'Management', items: [{ label: 'Environments', icon: 'environments' }, { label: 'Billing plans', icon: 'billing' }] },
+] as const
+
+export function DacNavigation() {
+  const [collapsed, setCollapsed] = useState(false)
+  const [selected, setSelected] = useState('Home')
+  const contentId = useId()
+  const renderItem = ({ label, icon }: { label: string; icon: ComponentProps<typeof Icon>['name'] | null }) => {
+    const button = <Button key={label} appearance="transparent" className="navigation-item" aria-label={label} aria-current={selected === label ? 'page' : undefined} onClick={() => setSelected(label)}>
+      {selected === label && <img className="navigation-selected" src="/assets/navigation-selected.svg" width="4" height="24" alt="" />}
+      <span className="navigation-icon">{icon ? <Icon name={icon} /> : <img src="/assets/dragon-copilot.svg" width="12" height="16" alt="" />}</span>
+      {!collapsed && <span className="navigation-item-label">{label}</span>}
+    </Button>
+    return collapsed ? <Tooltip key={label} content={label} relationship="label" positioning="after">{button}</Tooltip> : button
+  }
+  return <nav className={`dac-navigation ${collapsed ? 'is-collapsed' : ''}`} aria-label="Admin navigation">
+    <Button appearance="transparent" className="navigation-toggle" icon={<GlobalNavButtonIcon aria-hidden="true" />} aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} aria-expanded={!collapsed} aria-controls={contentId} onClick={() => setCollapsed(value => !value)} />
+    <div id={contentId}>
+      {renderItem({ label: 'Home', icon: 'overview' })}
+      {navigationGroups.map(group => <section key={group.title} aria-label={group.title}>
+        <div className="navigation-divider" aria-hidden="true" />
+        {!collapsed && <h3 className="navigation-section-title">{group.title}</h3>}
+        {group.items.map(renderItem)}
+      </section>)}
+    </div>
+  </nav>
 }
 
 export type NotificationType = 'success' | 'error' | 'informational'
@@ -292,13 +323,50 @@ export function SuiteHeader() {
   </div>
 }
 
-export function PageHeader({ title = 'Page title', onAction }: { title?: string; onAction?: () => void }) {
+export type PageHeaderBreadcrumbs = 'none' | 'basic' | 'environment'
+export type PageHeaderTabs = 'none' | 'tabs' | 'descriptions'
+
+const pageHeaderTabs = ['First tab', 'Second tab', 'Third tab', 'Fourth tab', 'Fifth tab', 'Sixth tab']
+
+export function PageHeader({ title = 'Page title', breadcrumbs = 'basic', description = true, link = true, actions = true, actionLabel = 'Action', tabs = 'none', onAction }: {
+  title?: string
+  breadcrumbs?: PageHeaderBreadcrumbs
+  description?: boolean
+  link?: boolean
+  actions?: boolean
+  actionLabel?: 'Action' | 'Delete'
+  tabs?: PageHeaderTabs
+  onAction?: () => void
+}) {
   const [notice, setNotice] = useState('')
+  const [environment, setEnvironment] = useState('Environment name')
+  const [selectedTab, setSelectedTab] = useState(0)
+  const id = useId()
+  const tabDescription = tabs === 'descriptions'
+  const supportingContent = <>
+    {description && <p>{tabDescription
+      ? selectedTab === 0 ? 'This is a 1-2 sentence overview of an individual tab. It helps orient new and infrequent users.' : `${pageHeaderTabs[selectedTab]} overview. It helps orient new and infrequent users.`
+      : 'This is a 1-2 sentence description, which helps orient new and infrequent users with essential info about what you can do or see on this page.'}</p>}
+    {link && (actions && actionLabel === 'Delete'
+      ? <Button appearance="transparent" className="page-edit-link" icon={<Icon name="edit" />} iconPosition="after" onClick={() => setNotice('Edit details selected in this preview.')}>Edit details</Button>
+      : <a href="https://fluent2.microsoft.design/" target="_blank" rel="noreferrer">Learn about this concept or task {!tabDescription && <img src="/assets/external.svg" width="20" height="20" alt="(opens in new tab)" />}</a>)}
+  </>
   return <div className="dac-page-header">
-    <nav aria-label="Preview breadcrumbs"><Button appearance="subtle" onClick={() => setNotice('Home selected in this preview.')}>Home</Button><Icon name="chevron" /><Button appearance="subtle" onClick={() => setNotice('Text selected in this preview.')}>Text</Button><Icon name="chevron" /><span>Text</span></nav>
-    <div className="page-title-row"><h2>{title}</h2><Button appearance="subtle" icon={<Icon name="circle" />} onClick={() => { onAction?.(); setNotice('Page action completed in this preview.') }}>Action</Button></div>
-    <p>This is a 1-2 sentence description, which helps orient new and infrequent users with essential info about what you can do or see on this page.</p>
-    <a href="https://fluent2.microsoft.design/" target="_blank" rel="noreferrer">Learn about this concept or task <img src="/assets/external.svg" width="20" height="20" alt="(opens in new tab)" /></a>
+    {breadcrumbs !== 'none' && <nav aria-label="Preview breadcrumbs">
+      {breadcrumbs === 'environment' ? <Menu><MenuTrigger disableButtonEnhancement><SplitButton icon={<Icon name="environments" />} menuButton={{ 'aria-label': 'Select environment' }} onClick={() => setNotice(`${environment} selected in this preview.`)}>{environment}</SplitButton></MenuTrigger><MenuPopover><MenuList>{['Environment name', 'Demo environment'].map(name => <MenuItem key={name} onClick={() => { setEnvironment(name); setNotice(`${name} selected in this preview.`) }}>{name}</MenuItem>)}</MenuList></MenuPopover></Menu>
+        : <Button appearance="subtle" onClick={() => setNotice('Home selected in this preview.')}>Home</Button>}
+      <Icon name="chevron" /><Button appearance="subtle" onClick={() => setNotice('Text selected in this preview.')}>Text</Button><Icon name="chevron" /><span aria-current="page">{title}</span>
+    </nav>}
+    <div className="page-title-row"><h2>{title}</h2>{actions && <Button appearance="subtle" icon={<Icon name={actionLabel === 'Delete' ? 'delete' : 'circle'} />} onClick={() => { onAction?.(); setNotice('Page action completed in this preview.') }}>{actionLabel}</Button>}</div>
+    {!tabDescription && <div className="page-header-description">{supportingContent}</div>}
+    {tabs !== 'none' && <>
+      <div className="page-header-tabs"><TabList aria-label="Page header tabs" selectedValue={selectedTab} onTabSelect={(_, data) => {
+        if (typeof data.value === 'number') setSelectedTab(data.value)
+      }}>{pageHeaderTabs.slice(0, selectedTab === 5 ? 6 : 5).map((label, index) => <Tab key={label} id={`${id}-tab-${index}`} value={index} aria-controls={tabDescription ? `${id}-panel` : undefined}>{label}</Tab>)}</TabList>
+        <Menu><MenuTrigger disableButtonEnhancement><Button appearance="subtle" icon={<Icon name="more" />} aria-label="More tabs" /></MenuTrigger><MenuPopover><MenuList><MenuItem onClick={() => setSelectedTab(5)}>Sixth tab</MenuItem></MenuList></MenuPopover></Menu>
+      </div>
+      {tabDescription && <div className="page-header-description" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${selectedTab}`}>{supportingContent}</div>}
+    </>}
     {notice && <span className="preview-notice" role="status">{notice}</span>}
   </div>
 }

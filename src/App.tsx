@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { catalog, colorTokens, figmaUrl } from './catalog'
 import type { CatalogEntry } from './catalog'
-import { DacButton, DacDialog, DacDrawer, DacForm, DacPicker, DacTable, DacToast, MainTemplate, PageHeader, SuiteHeader } from './components'
-import type { DrawerFooterState, NotificationType, PickerType, RowSelectionMode } from './components'
+import { DacButton, DacDialog, DacDrawer, DacForm, DacNavigation, DacPicker, DacTable, DacToast, MainTemplate, PageHeader, SuiteHeader } from './components'
+import type { DrawerFooterState, NotificationType, PageHeaderBreadcrumbs, PageHeaderTabs, PickerType, RowSelectionMode } from './components'
 import './App.css'
 import { Button, Checkbox, Input, Select, Switch } from '@fluentui/react-components'
 import { Icon } from './icons'
@@ -32,7 +32,7 @@ function App() {
   const entry = catalog.find(item => item.id === page)
   const matches = catalog.filter(item => `${item.name} ${item.description} ${item.category}`.toLowerCase().includes(search.toLowerCase()))
   function navLink(id: PageId, name: string) {
-    return <a key={id} href={`#${id}`} aria-current={page === id ? 'page' : undefined} onClick={() => setMobileNav(false)}><Icon name={id} className="nav-glyph" />{name}{page === id && <span className="nav-active-dot" />}</a>
+    return <a key={id} href={`#${id}`} aria-current={page === id ? 'page' : undefined} onClick={() => setMobileNav(false)}>{name}{page === id && <span className="nav-active-dot" />}</a>
   }
   return <div className="app">
     <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById('main-content')?.focus() }}>Skip to content</a>
@@ -98,6 +98,7 @@ function Miniature({ kind }: { kind: CatalogEntry['id'] }) {
   if (kind === 'toast') return <div className="mini-toast"><img src="/assets/success.svg" width="16" height="16" alt="" /><div><strong>Success message</strong><span>Details about successful completion.</span></div><Icon name="dismiss" /></div>
   if (kind === 'fields') return <div className="mini-fields"><span>Name <b>*</b></span><i /><span>Group type</span><i>Default <Icon name="down" /></i></div>
   if (kind === 'global-header') return <div className="mini-suite"><Icon name="apps" /><strong>Healthcare admin center</strong><Icon name="settings" /><img src="/assets/avatar.png" width="22" height="22" alt="" /></div>
+  if (kind === 'navigation') return <div className="mini-navigation"><Icon name="menu" />{['Home', 'Solutions', 'Dragon Copilot', 'Environment configuration', 'Organization', 'Library', 'Management', 'Environments', 'Billing plans'].map(label => <span key={label}>{label}</span>)}</div>
   if (kind === 'page-header') return <div className="mini-page"><small>Home <Icon name="chevron" /> Groups</small><strong>Groups</strong><p>Manage your organization's groups and access.</p><span>Learn more <Icon name="open" /></span></div>
   return <div className="mini-template"><div><Icon name="apps" /> <span>Healthcare admin center</span></div><section><aside><i /><i /><i /></aside><div><strong>Groups</strong><i /><i /><i /></div></section></div>
 }
@@ -111,16 +112,25 @@ function ComponentPage({ entry }: { entry: CatalogEntry }) {
   const [drawerTabs, setDrawerTabs] = useState(false)
   const [drawerFooterState, setDrawerFooterState] = useState<DrawerFooterState>('enabled')
   const [pickerType, setPickerType] = useState<PickerType>('people')
-  const [label, setLabel] = useState('Page title')
+  const [headerBreadcrumbs, setHeaderBreadcrumbs] = useState<PageHeaderBreadcrumbs>('basic')
+  const [headerDescription, setHeaderDescription] = useState(true)
+  const [headerLink, setHeaderLink] = useState(true)
+  const [headerActions, setHeaderActions] = useState(false)
+  const [headerTabs, setHeaderTabs] = useState<PageHeaderTabs>('none')
   const [notificationType, setNotificationType] = useState<NotificationType>('success')
   const [toastVisible, setToastVisible] = useState(true)
   const [previewWidth, setPreviewWidth] = useState<'full' | 'narrow'>('full')
   const figmaIcon = <img src="/assets/figma.svg" width="16" height="16" alt="" />
   return <div className="content detail-content">
     <div className="detail-eyebrow"><a href="#overview">Component library</a><span>/</span>{entry.name}</div>
-    <div className="detail-title"><div><span className="eyebrow">{entry.category.toUpperCase()}</span><h1>{entry.name}</h1><p>{entry.description}</p></div><a className="source-button" href={`${figmaUrl}?node-id=${entry.id === 'dialog' ? extraConfirm ? '4131-5176' : '4131-5161' : entry.node}`} target="_blank" rel="noreferrer">{figmaIcon}View in Figma</a></div>
+    <div className="detail-title"><div><span className="eyebrow">{entry.category.toUpperCase()}</span><h1>{entry.name}</h1><p>{entry.description}</p></div><div className="detail-actions">
+      {entry.accessibilityNode
+        ? <Button as="a" role="link" className="source-button" href={`${figmaUrl}?node-id=${entry.accessibilityNode}`} target="_blank" rel="noreferrer" icon={<Icon name="accessibility" />}>View accessibility</Button>
+        : <Button className="source-button" disabled icon={<Icon name="accessibility" />}>View accessibility</Button>}
+      <Button as="a" role="link" className="source-button" href={`${figmaUrl}?node-id=${entry.id === 'dialog' ? extraConfirm ? '4131-5176' : '4131-5161' : entry.node}`} target="_blank" rel="noreferrer" icon={figmaIcon}>View specifications</Button>
+    </div></div>
     <section className="playground" data-component={entry.id} aria-label={`${entry.name} playground`}>
-      <div className="playground-toolbar"><span className="preview-label">Preview</span>{!['dialog', 'drawer', 'picker'].includes(entry.id) && <div className="viewport-controls"><span>Viewport</span><button aria-pressed={previewWidth === 'full'} onClick={() => setPreviewWidth('full')}>Full</button><button aria-pressed={previewWidth === 'narrow'} onClick={() => setPreviewWidth('narrow')}>375px</button></div>}</div>
+      <div className="playground-toolbar"><span className="preview-label">Preview</span>{!['dialog', 'drawer', 'picker', 'navigation'].includes(entry.id) && <div className="viewport-controls"><span>Viewport</span><button aria-pressed={previewWidth === 'full'} onClick={() => setPreviewWidth('full')}>Full</button><button aria-pressed={previewWidth === 'narrow'} onClick={() => setPreviewWidth('narrow')}>375px</button></div>}</div>
       <div className={`preview-stage ${entry.id === 'main-template' ? 'template-stage' : ''}`}><div className={`preview-content ${previewWidth === 'narrow' ? 'narrow' : ''}`}>
         {entry.id === 'table' && <DacTable compact={compact} selectionMode={selectionMode} />}
         {entry.id === 'dialog' && <DacDialog key={String(extraConfirm)} extraConfirm={extraConfirm} />}
@@ -129,10 +139,11 @@ function ComponentPage({ entry }: { entry: CatalogEntry }) {
         {entry.id === 'toast' && <div className="demo-stack">{toastVisible ? <DacToast type={notificationType} onDismiss={() => setToastVisible(false)} /> : <p className="muted">Notification dismissed.</p>}<DacButton onClick={() => setToastVisible(true)}>Show notification</DacButton></div>}
         {entry.id === 'fields' && <DacForm disabled={disabled} />}
         {entry.id === 'global-header' && <SuiteHeader />}
-        {entry.id === 'page-header' && <PageHeader title={label} />}
+        {entry.id === 'navigation' && <DacNavigation />}
+        {entry.id === 'page-header' && <PageHeader breadcrumbs={headerBreadcrumbs} description={headerDescription} link={headerLink} actions={headerActions} actionLabel="Delete" tabs={headerTabs} />}
         {entry.id === 'main-template' && <MainTemplate />}
       </div></div>
-      <div className="controls-panel"><span className="small-label">PLAYGROUND CONTROLS</span>
+      {entry.id !== 'navigation' && <div className="controls-panel"><span className="small-label">PLAYGROUND CONTROLS</span>
         {entry.id === 'table' ? <><label>Row selection<Select value={selectionMode} onChange={(_, data) => {
           if (data.value === 'none' || data.value === 'single' || data.value === 'multi') setSelectionMode(data.value)
         }}><option value="none">None</option><option value="single">Single</option><option value="multi">Multi</option></Select></label><Checkbox label="Compact density" checked={compact} onChange={(_, data) => setCompact(data.checked === true)} /></> :
@@ -147,14 +158,15 @@ function ComponentPage({ entry }: { entry: CatalogEntry }) {
           entry.id === 'toast' ? <label>Notification type<Select value={notificationType} onChange={(_, data) => {
             if (data.value === 'success' || data.value === 'error' || data.value === 'informational') setNotificationType(data.value)
           }}><option value="success">Success</option><option value="error">Error</option><option value="informational">Informational</option></Select></label> :
-          entry.id === 'page-header' ? <label className="title-control">Title<Input value={label} onChange={(_, data) => setLabel(data.value)} /></label> :
+          entry.id === 'page-header' ? <><label>Breadcrumbs<Select value={headerBreadcrumbs} onChange={(_, data) => {
+            if (data.value === 'none' || data.value === 'basic' || data.value === 'environment') setHeaderBreadcrumbs(data.value)
+          }}><option value="none">None</option><option value="basic">Basic</option><option value="environment">Environment selector</option></Select></label><Switch label="Description" checked={headerDescription} onChange={(_, data) => setHeaderDescription(data.checked)} /><Switch label="Link" checked={headerLink} onChange={(_, data) => setHeaderLink(data.checked)} /><Switch label="Page actions" checked={headerActions} onChange={(_, data) => setHeaderActions(data.checked)} /><label>Tabs<Select value={headerTabs} onChange={(_, data) => {
+            if (data.value === 'none' || data.value === 'tabs' || data.value === 'descriptions') setHeaderTabs(data.value)
+          }}><option value="none">None</option><option value="tabs">Tabs</option><option value="descriptions">Tabs with descriptions</option></Select></label></> :
           <span className="muted">Use the preview actions to explore this composition.</span>}
-      </div>
+      </div>}
     </section>
     {entry.id === 'table' && <TableLoading />}
-    <div className="guidance-grid"><section><Icon name="accessibility" className="guidance-icon" /><h2>Accessibility</h2>{entry.accessibilityNode
-      ? <Button as="a" role="link" href={`${figmaUrl}?node-id=${entry.accessibilityNode}`} target="_blank" rel="noreferrer" icon={figmaIcon}>View accessibility</Button>
-      : <Button disabled icon={figmaIcon}>View accessibility</Button>}</section></div>
     <div className="detail-pagination"><a href="#overview"><Icon name="back" /> All components</a><a href={`#${catalog[(catalog.findIndex(item => item.id === entry.id) + 1) % catalog.length].id}`}>Next component <Icon name="next" /></a></div>
   </div>
 }

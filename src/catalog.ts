@@ -1,4 +1,4 @@
-export type ComponentId = 'table' | 'dialog' | 'drawer' | 'picker' | 'toast' | 'fields' | 'global-header' | 'page-header' | 'main-template'
+export type ComponentId = 'table' | 'dialog' | 'drawer' | 'picker' | 'toast' | 'fields' | 'global-header' | 'navigation' | 'page-header' | 'main-template'
 
 export interface CatalogEntry {
   id: ComponentId
@@ -12,12 +12,16 @@ export interface CatalogEntry {
 export const figmaUrl = 'https://www.figma.com/design/9HK1bvrcxNSso8vHFZFhXo/General'
 export const catalog: CatalogEntry[] = [
   {
-    id: 'page-header', name: 'Page header', category: 'Components', node: '4324-18003',
-    description: 'Orient people with a title, description, and page-level action.',
-  },
-  {
     id: 'global-header', name: 'Global header', category: 'Components', node: '4324-17999',
     description: 'A familiar anchor for product identity and global utilities.',
+  },
+  {
+    id: 'navigation', name: 'Navigation', category: 'Components', node: '6358-568',
+    description: 'Connect admin destinations with grouped navigation and a collapsible rail.',
+  },
+  {
+    id: 'page-header', name: 'Page header', category: 'Components', node: '4324-18003',
+    description: 'Orient people with a title, description, and page-level action.',
   },
   {
     id: 'table', name: 'Table', category: 'Components', node: '4553-19950',
