@@ -1,8 +1,8 @@
 import {
-  Accessibility20Regular, Add20Regular, Apps20Regular, ArrowLeft20Regular,
+  Accessibility20Regular, Add20Regular, Add12Regular, Apps20Regular, ArrowLeft20Regular, ArrowReset20Regular,
   ArrowRight20Regular, ArrowUpRight20Regular, ArrowClockwise20Regular, Checkmark20Regular,
   CheckmarkCircle20Filled, CheckmarkCircle24Filled, ChevronDown20Regular, ChevronRight16Regular,
-  Circle20Regular, Color20Regular, Delete20Regular, Dismiss20Regular, Dismiss12Regular, DismissCircle16Filled, Edit20Regular, MoreHorizontal20Regular,
+  Circle20Regular, Color20Regular, Delete20Regular, Dismiss20Regular, Dismiss16Regular, Dismiss12Regular, DismissCircle16Filled, Edit20Regular, MoreHorizontal20Regular,
   Grid20Regular, Home20Regular, Info20Regular, Info16Filled,
   LayoutColumnTwo20Regular, LineHorizontal120Regular,
   Navigation20Regular, Open20Regular, Search20Regular, Settings20Regular,
@@ -12,6 +12,7 @@ import {
 
 const icons = {
   accessibility: Accessibility20Regular, add: Add20Regular, apps: Apps20Regular,
+  'filter-add': Add12Regular, 'filter-dismiss': Dismiss16Regular, reset: ArrowReset20Regular,
   back: ArrowLeft20Regular, next: ArrowRight20Regular, arrow: ArrowUpRight20Regular,
   check: Checkmark20Regular, success: CheckmarkCircle20Filled, down: ChevronDown20Regular,
   'table-success': CheckmarkCircle24Filled,

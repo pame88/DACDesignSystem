@@ -1,9 +1,9 @@
-export type ComponentId = 'table' | 'dialog' | 'drawer' | 'picker' | 'toast' | 'fields' | 'global-header' | 'navigation' | 'page-header' | 'main-template'
+export type ComponentId = 'table' | 'filter' | 'dialog' | 'drawer' | 'picker' | 'toast' | 'fields' | 'global-header' | 'navigation' | 'page-header' | 'main-template'
 
 export interface CatalogEntry {
   id: ComponentId
   name: string
-  category: 'Components' | 'Templates'
+  category: 'Components' | 'Foundations'
   description: string
   node: string
   accessibilityNode?: string
@@ -29,6 +29,10 @@ export const catalog: CatalogEntry[] = [
     accessibilityNode: '4846-60114',
   },
   {
+    id: 'filter', name: 'Filter', category: 'Components', node: '7703-12912',
+    description: 'Choose multiple filter values with interactive pills and clear selection summaries.',
+  },
+  {
     id: 'dialog', name: 'Dialog', category: 'Components', node: '4845-54098',
     description: 'Focus attention on a decision that needs a clear response.',
   },
@@ -49,7 +53,7 @@ export const catalog: CatalogEntry[] = [
     description: 'Collect information with clear labels and predictable inputs.',
   },
   {
-    id: 'main-template', name: 'Main template', category: 'Templates', node: '4324-17998',
+    id: 'main-template', name: 'Main template', category: 'Foundations', node: '4324-17998',
     description: 'Put the pieces together in a consistent admin experience.',
   },
 ]

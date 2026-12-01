@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { catalog, colorTokens, figmaUrl } from './catalog'
 import type { CatalogEntry } from './catalog'
-import { DacButton, DacDialog, DacDrawer, DacForm, DacNavigation, DacPicker, DacTable, DacToast, MainTemplate, PageHeader, SuiteHeader } from './components'
+import { DacButton, DacDialog, DacDrawer, DacFilter, DacForm, DacNavigation, DacPicker, DacTable, DacToast, MainTemplate, PageHeader, SuiteHeader } from './components'
 import type { DrawerFooterState, NotificationType, PageHeaderBreadcrumbs, PageHeaderTabs, PickerType, RowSelectionMode } from './components'
 import './App.css'
 import { Button, Checkbox, Input, Select, Switch } from '@fluentui/react-components'
@@ -41,10 +41,10 @@ function App() {
       <a href="#overview" className="brand"><span className="brand-mark" aria-hidden="true">D</span><span>Dragon Admin Center<span className="brand-subtitle">DESIGN SYSTEM</span></span></a>
       <Input className="sidebar-search" contentBefore={<Icon name="search" />} input={{ ref: searchInput }} value={search} onChange={(_, data) => setSearch(data.value)} placeholder="Find a component..." aria-label="Find a component" />
       <nav className="primary-nav" aria-label="Design system">
-        {!search && <><p className="nav-section">GET STARTED</p>{navLink('overview', 'Overview')}<p className="nav-section">FOUNDATIONS</p>{navLink('colors', 'Color tokens')}{navLink('typography', 'Typography & spacing')}</>}
-        {(['Templates', 'Components'] as const).map(category => {
+        {!search && <><p className="nav-section">GET STARTED</p>{navLink('overview', 'Overview')}</>}
+        {(['Foundations', 'Components'] as const).map(category => {
           const items = matches.filter(item => item.category === category)
-          return items.length > 0 && <div key={category}><p className="nav-section">{category.toUpperCase()}<span>{items.length}</span></p>{items.map(item => navLink(item.id, item.name))}</div>
+          return (items.length > 0 || (!search && category === 'Foundations')) && <div key={category}><p className="nav-section">{category.toUpperCase()}{category === 'Components' && <span>{items.length}</span>}</p>{!search && category === 'Foundations' && <>{navLink('colors', 'Color tokens')}{navLink('typography', 'Typography & spacing')}</>}{items.map(item => navLink(item.id, item.name))}</div>
         })}
         {search && !matches.length && <p className="nav-empty">No components found.<br />Try "table" or "dialog".</p>}
       </nav>
@@ -83,7 +83,7 @@ function Overview({ onBrowse }: { onBrowse: () => void }) {
       <div className="section-heading"><div><span className="eyebrow">THE COMPONENT LIBRARY</span><h2>Familiar pieces. Thoughtful possibilities.</h2><p>Production-inspired building blocks. Ready to explore, adapt, and compose.</p></div><span className="count-pill">{catalog.length} components</span></div>
       <div className="component-grid">{catalog.map(item => <a className="component-card" href={`#${item.id}`} key={item.id}>
         <div className={`card-preview preview-${item.id}`} aria-hidden="true"><Miniature kind={item.id} /></div>
-        <div className="card-content"><div><h3>{item.name}</h3><Icon name="arrow" className="card-arrow" /></div><p>{item.description}</p><span className="card-label"><span />{item.category === 'Templates' ? 'COMPOSITION' : 'INTERACTIVE EXAMPLE'}</span></div>
+        <div className="card-content"><div><h3>{item.name}</h3><Icon name="arrow" className="card-arrow" /></div><p>{item.description}</p><span className="card-label"><span />{item.id === 'main-template' ? 'COMPOSITION' : 'INTERACTIVE EXAMPLE'}</span></div>
       </a>)}</div>
     </section>
     <section className="bottom-callout"><span className="bottom-mark" aria-hidden="true">D</span><div><h2>A shared source of truth.</h2><p>From the first frame to the final interaction. Keep design and code in sync.</p></div><a href={figmaUrl} target="_blank" rel="noreferrer">Open the Figma library <Icon name="open" /></a></section>
@@ -91,6 +91,7 @@ function Overview({ onBrowse }: { onBrowse: () => void }) {
 }
 
 function Miniature({ kind }: { kind: CatalogEntry['id'] }) {
+  if (kind === 'filter') return <div className="mini-filter"><span>Filters:</span><strong>Filter: Value</strong><span>Filter</span><span>+ Add filter</span></div>
   if (kind === 'table') return <div className="mini-table"><div className="mini-toolbar"><b><Icon name="add" /> Add</b><span><Icon name="delete" />Delete</span><i /></div><div className="mini-row mini-header"><span>Name</span><span>Status</span><span>Type</span></div>{['Clinical operations', 'Care team', 'Administration'].map(name => <div className="mini-row" key={name}><span>{name}</span><span className="mini-complete"><Icon name="success" /> Complete</span><span>Group</span></div>)}</div>
   if (kind === 'dialog') return <div className="mini-dialog"><strong>Unsaved changes</strong><p>Your changes will be lost if you continue.</p><div><span>Yes, leave</span><span>No, stay</span></div></div>
   if (kind === 'drawer') return <div className="mini-drawer"><div><strong>Title</strong><Icon name="dismiss" /></div><section>SWAP WITH CONTENT COMPONENT</section><footer><span>Primary</span><span>Cancel</span></footer></div>
@@ -124,15 +125,13 @@ function ComponentPage({ entry }: { entry: CatalogEntry }) {
   return <div className="content detail-content">
     <div className="detail-eyebrow"><a href="#overview">Component library</a><span>/</span>{entry.name}</div>
     <div className="detail-title"><div><span className="eyebrow">{entry.category.toUpperCase()}</span><h1>{entry.name}</h1><p>{entry.description}</p></div><div className="detail-actions">
-      {entry.accessibilityNode
-        ? <Button as="a" role="link" className="source-button" href={`${figmaUrl}?node-id=${entry.accessibilityNode}`} target="_blank" rel="noreferrer" icon={<Icon name="accessibility" />}>View accessibility</Button>
-        : <Button className="source-button" disabled icon={<Icon name="accessibility" />}>View accessibility</Button>}
-      <Button as="a" role="link" className="source-button" href={`${figmaUrl}?node-id=${entry.id === 'dialog' ? extraConfirm ? '4131-5176' : '4131-5161' : entry.node}`} target="_blank" rel="noreferrer" icon={figmaIcon}>View specifications</Button>
+      <Button as="a" role="link" className="source-button" href={`${figmaUrl}?node-id=${entry.id === 'dialog' ? extraConfirm ? '4131-5176' : '4131-5161' : entry.node}`} target="_blank" rel="noreferrer" icon={figmaIcon}>View in Figma</Button>
     </div></div>
     <section className="playground" data-component={entry.id} aria-label={`${entry.name} playground`}>
-      <div className="playground-toolbar"><span className="preview-label">Preview</span>{!['dialog', 'drawer', 'picker', 'navigation'].includes(entry.id) && <div className="viewport-controls"><span>Viewport</span><button aria-pressed={previewWidth === 'full'} onClick={() => setPreviewWidth('full')}>Full</button><button aria-pressed={previewWidth === 'narrow'} onClick={() => setPreviewWidth('narrow')}>375px</button></div>}</div>
+      <div className="playground-toolbar"><span className="preview-label">Preview</span>{!['dialog', 'drawer', 'picker', 'navigation'].includes(entry.id) && <div className="viewport-controls"><button aria-pressed={previewWidth === 'full'} onClick={() => setPreviewWidth('full')}>Full</button><button aria-pressed={previewWidth === 'narrow'} onClick={() => setPreviewWidth('narrow')}>375px</button></div>}</div>
       <div className={`preview-stage ${entry.id === 'main-template' ? 'template-stage' : ''}`}><div className={`preview-content ${previewWidth === 'narrow' ? 'narrow' : ''}`}>
         {entry.id === 'table' && <DacTable compact={compact} selectionMode={selectionMode} />}
+        {entry.id === 'filter' && <DacFilter />}
         {entry.id === 'dialog' && <DacDialog key={String(extraConfirm)} extraConfirm={extraConfirm} />}
         {entry.id === 'drawer' && <DacDrawer nav={drawerNav} footerState={drawerFooterState} tabs={drawerTabs} />}
         {entry.id === 'picker' && <DacPicker key={pickerType} type={pickerType} />}
@@ -143,12 +142,12 @@ function ComponentPage({ entry }: { entry: CatalogEntry }) {
         {entry.id === 'page-header' && <PageHeader breadcrumbs={headerBreadcrumbs} description={headerDescription} link={headerLink} actions={headerActions} actionLabel="Delete" tabs={headerTabs} />}
         {entry.id === 'main-template' && <MainTemplate />}
       </div></div>
-      {entry.id !== 'navigation' && <div className="controls-panel"><span className="small-label">PLAYGROUND CONTROLS</span>
+      {!['navigation', 'global-header', 'filter'].includes(entry.id) && <div className="controls-panel">
         {entry.id === 'table' ? <><label>Row selection<Select value={selectionMode} onChange={(_, data) => {
           if (data.value === 'none' || data.value === 'single' || data.value === 'multi') setSelectionMode(data.value)
-        }}><option value="none">None</option><option value="single">Single</option><option value="multi">Multi</option></Select></label><Checkbox label="Compact density" checked={compact} onChange={(_, data) => setCompact(data.checked === true)} /></> :
+        }}><option value="none">None</option><option value="single">Single</option><option value="multi">Multi</option></Select></label><Switch label="Compact" checked={compact} onChange={(_, data) => setCompact(data.checked)} /></> :
           entry.id === 'fields' ? <Checkbox label="Disabled" checked={disabled} onChange={(_, data) => setDisabled(data.checked === true)} /> :
-          entry.id === 'dialog' ? <Checkbox label="Extra confirm" checked={extraConfirm} onChange={(_, data) => setExtraConfirm(data.checked === true)} /> :
+          entry.id === 'dialog' ? <Switch label="Extra confirm" checked={extraConfirm} onChange={(_, data) => setExtraConfirm(data.checked)} /> :
           entry.id === 'drawer' ? <><Switch label="Nav" checked={drawerNav} onChange={(_, data) => setDrawerNav(data.checked)} /><label>Footer state<Select value={drawerFooterState} onChange={(_, data) => {
             if (data.value === 'disabled' || data.value === 'enabled' || data.value === 'processing') setDrawerFooterState(data.value)
           }}><option value="disabled">Disabled</option><option value="enabled">Enabled</option><option value="processing">Processing</option></Select></label><Switch label="Tabs" checked={drawerTabs} onChange={(_, data) => setDrawerTabs(data.checked)} /></> :

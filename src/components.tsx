@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Button, Checkbox, DrawerBody, DrawerFooter, DrawerHeader, DrawerHeaderNavigation, InlineDrawer, Input, Label, Menu, MenuItem, MenuList, MenuPopover, MenuTrigger, MessageBar, MessageBarBody, MessageBarTitle, PresenceBadge, Radio, RadioGroup, Select, Skeleton, SkeletonItem, Spinner, SplitButton, Tab, TabList, Tag, TagPicker, TagPickerControl, TagPickerGroup, TagPickerInput, TagPickerList, TagPickerOption, Tooltip } from '@fluentui/react-components'
+import { Button, Checkbox, DrawerBody, DrawerFooter, DrawerHeader, DrawerHeaderNavigation, InlineDrawer, Input, Label, Menu, MenuItem, MenuItemCheckbox, MenuList, MenuPopover, MenuTrigger, MessageBar, MessageBarBody, MessageBarTitle, PresenceBadge, Radio, RadioGroup, Select, Skeleton, SkeletonItem, Spinner, SplitButton, Tab, TabList, Tag, TagPicker, TagPickerControl, TagPickerGroup, TagPickerInput, TagPickerList, TagPickerOption, Tooltip } from '@fluentui/react-components'
 import type { ComponentProps } from 'react'
 import { GlobalNavButtonIcon, HelpIcon, RingerIcon, SettingsIcon, WaffleIcon } from '@fluentui/react-icons-mdl2'
 import { Icon } from './icons'
@@ -121,7 +121,7 @@ export function DacPicker({ type = 'people' }: { type?: PickerType }) {
   const [notice, setNotice] = useState('')
   const options = Array.from({ length: 7 }, (_, index) => ({
     value: String(index),
-    label: type === 'people' || index === 0 ? 'Firstname Lastname' : 'Tag',
+    label: type === 'people' ? 'Firstname Lastname' : 'Tag',
   }))
   const visible = options.filter(option => !selected.includes(option.value) && option.label.toLowerCase().includes(query.toLowerCase()))
   return <div className="dac-picker">
@@ -197,7 +197,7 @@ export function DacDrawer({ nav = false, footerState = 'enabled', tabs = false }
       <DrawerFooter className="dac-drawer-footer" aria-busy={processing}>
         {processing
           ? <DacButton primary aria-disabled="true" className="drawer-processing" icon={<Spinner as="span" size="tiny" appearance="inverted" aria-hidden="true" />}>Action verb...</DacButton>
-          : <><DacButton primary disabled={footerState === 'disabled'} onClick={() => setNotice('Primary action completed in this demo.')}>Primary</DacButton><DacButton onClick={closeDrawer}>Cancel</DacButton></>}
+          : <><DacButton primary disabled={footerState === 'disabled'} onClick={() => setNotice('Primary action completed in this demo.')}>{nav ? 'Primary button' : 'Primary'}</DacButton><DacButton onClick={closeDrawer}>Cancel</DacButton></>}
       </DrawerFooter>
     </InlineDrawer>}
     <span role="status" className="visually-hidden">{processing && open ? 'Processing drawer action.' : notice}</span>
@@ -212,6 +212,37 @@ const initialRows: DemoRow[] = [
 ]
 
 export type RowSelectionMode = 'none' | 'single' | 'multi'
+
+export function DacFilter() {
+  const [values, setValues] = useState<string[][]>([['Value'], ['Value', 'Second value'], [], []])
+  const [notice, setNotice] = useState('')
+  function updateFilter(index: number, selectedValues: string[]) {
+    setValues(current => current.map((value, position) => position === index ? selectedValues : value))
+    setNotice(selectedValues.length ? `Filter ${index + 1}: ${selectedValues.length} demo value(s) selected.` : `Filter ${index + 1} cleared.`)
+  }
+  return <div className="filter-row" role="group" aria-label="Filters">
+    <span>Filters:</span>
+    {values.map((selectedValues, index) => <div className={`filter-pill ${selectedValues.length ? 'is-active' : ''}`} key={index}>
+      <Menu persistOnItemClick checkedValues={{ values: selectedValues }} onCheckedValueChange={(_, data) => updateFilter(index, data.checkedItems)}>
+        <MenuTrigger disableButtonEnhancement><Button size="small" appearance="transparent" aria-label={`Filter ${index + 1}${selectedValues.length ? `: ${selectedValues[0]}${selectedValues.length > 1 ? ` (+${selectedValues.length - 1})` : ''}` : ''}`}>
+        {selectedValues.length ? <>Filter: <strong>{selectedValues[0]}{selectedValues.length > 1 ? ` (+${selectedValues.length - 1})` : ''}</strong></> : 'Filter'}
+      </Button></MenuTrigger><MenuPopover><MenuList aria-label={`Filter ${index + 1} values`}>
+        {['Value', 'Second value', 'Third value'].map(value => <MenuItemCheckbox key={value} name="values" value={value}>{value}</MenuItemCheckbox>)}
+        <MenuItem onClick={() => updateFilter(index, [])}>Clear filter</MenuItem>
+      </MenuList></MenuPopover></Menu>
+      {selectedValues.length > 0 && index !== 0 && <Button size="small" appearance="transparent" className="filter-dismiss" icon={<Icon name="filter-dismiss" />} aria-label={`Clear filter ${index + 1}`} onClick={() => updateFilter(index, [])} />}
+    </div>)}
+    <Button size="small" appearance="transparent" className="filter-add" icon={<Icon name="filter-add" />} onClick={() => {
+      setValues(current => [...current, []])
+      setNotice('A demo filter was added.')
+    }}>Add filter</Button>
+    <Button size="small" appearance="transparent" className="filter-reset" icon={<Icon name="reset" />} onClick={() => {
+      setValues([[], [], [], []])
+      setNotice('All demo filters reset.')
+    }}>Reset all</Button>
+    <span className="visually-hidden" role="status">{notice}</span>
+  </div>
+}
 
 export function DacTable({ selectionMode = 'multi', compact = false, loadingProgress }: { selectionMode?: RowSelectionMode; compact?: boolean; loadingProgress?: number }) {
   const [rows, setRows] = useState(initialRows)

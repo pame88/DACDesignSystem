@@ -8,9 +8,10 @@ test('catalog filtering, routes, and controls retain a preview-only experience',
   await expect(page.getByRole('banner').getByText('DAC', { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: /One system/ })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Design system' }).getByRole('link', { name: 'Command bar', exact: true })).toHaveCount(0)
-  await expect(page.locator('.component-card')).toHaveCount(10)
-  await expect(page.locator('.count-pill')).toHaveText('10 components')
-  await expect(page.locator('.primary-nav > div').first().locator('.nav-section')).toContainText('TEMPLATES')
+  await expect(page.locator('.component-card')).toHaveCount(11)
+  await expect(page.locator('.count-pill')).toHaveText('11 components')
+  await expect(page.locator('.primary-nav > div').first().locator('.nav-section')).toHaveText('FOUNDATIONS')
+  await expect(page.locator('.primary-nav > div').first().getByRole('link')).toHaveText(['Color tokens', 'Typography & spacing', 'Main template'])
   await expect(page.locator('.primary-nav a svg, .primary-nav a img')).toHaveCount(0)
   const componentLinks = page.locator('.primary-nav > div').nth(1).getByRole('link')
   await expect(componentLinks.nth(0)).toHaveText('Global header')
@@ -34,7 +35,7 @@ test('catalog filtering, routes, and controls retain a preview-only experience',
   await expect(navigation.getByRole('link')).toHaveCount(1)
   await navigation.getByRole('link', { name: 'Dialog', exact: true }).click()
   await expect(page).toHaveURL(/#dialog$/)
-  await expect(page.getByRole('checkbox', { name: 'Extra confirm', exact: true })).toBeVisible()
+  await expect(page.getByRole('switch', { name: 'Extra confirm', exact: true })).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Title', exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /Code/ })).toHaveCount(0)
   await expect(page.getByText('Interactive', { exact: true })).toHaveCount(0)
@@ -42,6 +43,17 @@ test('catalog filtering, routes, and controls retain a preview-only experience',
   await expect(page.getByText('Figma-sourced', { exact: true })).toHaveCount(0)
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Dialog', exact: true })).toBeVisible()
+})
+
+test('Main template remains searchable and opens under Foundations', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('textbox', { name: 'Find a component' }).fill('main template')
+  const navigation = page.getByRole('navigation', { name: 'Design system' })
+  await expect(navigation.locator('.nav-section')).toHaveText('FOUNDATIONS')
+  await navigation.getByRole('link', { name: 'Main template', exact: true }).click()
+  await expect(page).toHaveURL(/#main-template$/)
+  await expect(page.getByRole('banner')).toContainText('Foundations')
+  await expect(page.getByRole('region', { name: 'Main template playground' })).toBeVisible()
 })
 
 test('navigation matches the grouped specimen without controls and collapses without resizing the preview', async ({ page }) => {
@@ -53,7 +65,7 @@ test('navigation matches the grouped specimen without controls and collapses wit
   const navigation = playground.getByRole('navigation', { name: 'Admin navigation' })
   const stage = playground.locator('.preview-stage')
   await expect(playground.locator('.controls-panel, .viewport-controls')).toHaveCount(0)
-  await expect(page.locator('.detail-title').getByRole('link', { name: 'View specifications' })).toHaveAttribute('href', /node-id=6358-568$/)
+  await expect(page.locator('.detail-title').getByRole('link', { name: 'View in Figma' })).toHaveAttribute('href', /node-id=6358-568$/)
   await expect(navigation).toHaveCSS('width', '280px')
   await expect(navigation).toHaveCSS('height', '1000px')
   await expect(navigation).toHaveCSS('background-color', 'rgb(233, 233, 233)')
@@ -95,10 +107,11 @@ test('dialog has one extra-confirm control and gates both preview and live confi
   await page.goto('/#dialog')
   const playground = page.getByRole('region', { name: 'Dialog playground' })
   const controls = playground.locator('.controls-panel')
-  const toggle = controls.getByRole('checkbox', { name: 'Extra confirm', exact: true })
+  const toggle = controls.getByRole('switch', { name: 'Extra confirm', exact: true })
   const specimen = playground.locator('div.dialog-example')
-  const source = page.locator('.detail-content > .detail-title').getByRole('link', { name: 'View specifications' })
-  await expect(controls.getByRole('checkbox')).toHaveCount(1)
+  const source = page.locator('.detail-content > .detail-title').getByRole('link', { name: 'View in Figma' })
+  await expect(controls.getByRole('switch')).toHaveCount(1)
+  await expect(controls.getByRole('checkbox')).toHaveCount(0)
   await expect(controls.getByRole('textbox')).toHaveCount(0)
   await expect(playground.locator('.viewport-controls')).toHaveCount(0)
   await expect(toggle).not.toBeChecked()
@@ -155,6 +168,7 @@ test('drawer controls compose navigation, tabs, and every footer state at a fixe
   const playground = page.getByRole('region', { name: 'Drawer playground' })
   const drawer = playground.locator('.dac-drawer')
   const stage = playground.locator('.preview-stage')
+  await expect(playground.getByText('PLAYGROUND CONTROLS', { exact: true })).toHaveCount(0)
   const originalHeight = await stage.evaluate(element => element.getBoundingClientRect().height)
   const nav = playground.getByRole('switch', { name: 'Nav', exact: true })
   const tabs = playground.getByRole('switch', { name: 'Tabs', exact: true })
@@ -168,9 +182,23 @@ test('drawer controls compose navigation, tabs, and every footer state at a fixe
   await expect(playground.locator('.viewport-controls')).toHaveCount(0)
   await expect(drawer.getByRole('button', { name: 'Back', exact: true })).toHaveCount(0)
   await expect(drawer.getByRole('tablist')).toHaveCount(0)
-  await expect(page.locator('.detail-title').getByRole('link', { name: 'View specifications' })).toHaveAttribute('href', /node-id=8071-14619$/)
+  await expect(page.locator('.detail-title').getByRole('link', { name: 'View in Figma' })).toHaveAttribute('href', /node-id=8071-14619$/)
   for (const withNav of [true, false]) {
     await nav.setChecked(withNav)
+    if (withNav) {
+      const geometry = await drawer.evaluate(element => {
+        const origin = element.getBoundingClientRect()
+        return ['.dac-drawer-nav', 'h3', '.drawer-placeholder'].map(selector => {
+          const bounds = element.querySelector(selector)!.getBoundingClientRect()
+          return { x: bounds.x - origin.x, y: Math.round(bounds.y - origin.y), width: bounds.width }
+        })
+      })
+      expect(geometry).toEqual([
+        { x: 0, y: 0, width: 592 },
+        { x: 0, y: 58, width: 592 },
+        { x: 24, y: 96, width: 544 },
+      ])
+    }
     for (const withTabs of [true, false]) {
       await tabs.setChecked(withTabs)
       for (const state of ['disabled', 'enabled', 'processing']) {
@@ -183,7 +211,7 @@ test('drawer controls compose navigation, tabs, and every footer state at a fixe
           await expect(drawer.getByRole('button', { name: 'Cancel' })).toHaveCount(0)
           await expect(playground.getByRole('status')).toHaveText('Processing drawer action.')
         } else {
-          const primary = drawer.getByRole('button', { name: 'Primary', exact: true })
+          const primary = drawer.getByRole('button', { name: withNav ? 'Primary button' : 'Primary', exact: true })
           if (state === 'disabled') await expect(primary).toBeDisabled()
           else await expect(primary).toBeEnabled()
           await expect(drawer.getByRole('button', { name: 'Cancel' })).toBeEnabled()
@@ -206,7 +234,7 @@ test('drawer controls compose navigation, tabs, and every footer state at a fixe
   await expect(drawer.getByRole('tabpanel')).toHaveAccessibleName('Second tab')
   await drawer.getByRole('button', { name: 'Refresh' }).click()
   await expect(firstTab).toHaveAttribute('aria-selected', 'true')
-  await drawer.getByRole('button', { name: 'Primary', exact: true }).click()
+  await drawer.getByRole('button', { name: 'Primary button', exact: true }).click()
   await expect(playground.getByRole('status')).toContainText('Primary action completed')
   await drawer.getByRole('button', { name: 'Cancel' }).click()
   const reopen = playground.getByRole('button', { name: 'Open drawer' })
@@ -266,6 +294,7 @@ test('isolated picker switches between people and tags with search and removable
   await type.selectOption('tags')
   await expect(picker.getByRole('combobox', { name: 'Pick tags' })).toBeFocused()
   await expect(picker.locator('.picker-tag')).toHaveCount(1)
+  await expect(picker.locator('.fui-Tag__primaryText')).toHaveText('Tag')
   await expect(picker.locator('img[src*="picker-person"]')).toHaveCount(0)
   await expect(list.getByRole('option')).toHaveText(Array(6).fill('Tag'))
   await list.getByRole('option').first().click()
@@ -274,6 +303,7 @@ test('isolated picker switches between people and tags with search and removable
   expect(await stage.evaluate(element => element.getBoundingClientRect().height)).toBe(height)
   await type.selectOption('people')
   await expect(picker.locator('.picker-tag')).toHaveCount(1)
+  await expect(picker.locator('.fui-Tag__primaryText')).toHaveText('Firstname Lastname')
   await expect(list.getByRole('option')).toHaveCount(6)
   expect(await stage.evaluate(element => element.getBoundingClientRect().height)).toBe(height)
   expect(errors).toEqual([])
@@ -362,6 +392,7 @@ test('all component preview heights stay fixed across playground controls', asyn
       await page.goto(`/#${route}`)
       const playground = page.locator(`.playground[data-component="${route}"]`)
       const stage = playground.locator('.preview-stage')
+      if (route === 'global-header') await expect(playground.locator('.controls-panel')).toHaveCount(0)
       const originalHeight = await stage.evaluate(element => element.getBoundingClientRect().height)
       const verify = async () => {
         expect(await stage.evaluate(element => element.getBoundingClientRect().height), `${route} remains stable at ${width}px`).toBe(originalHeight)
@@ -369,9 +400,9 @@ test('all component preview heights stay fixed across playground controls', asyn
       }
       await verify()
       if (route === 'dialog') {
-        await playground.getByRole('checkbox', { name: 'Extra confirm' }).check()
+        await playground.getByRole('switch', { name: 'Extra confirm' }).check()
         await verify()
-        await playground.getByRole('checkbox', { name: 'Extra confirm' }).uncheck()
+        await playground.getByRole('switch', { name: 'Extra confirm' }).uncheck()
         await verify()
       } else if (route === 'drawer') {
         await playground.getByRole('switch', { name: 'Nav', exact: true }).check()
@@ -385,12 +416,12 @@ test('all component preview heights stay fixed across playground controls', asyn
         await playground.getByRole('button', { name: '375px', exact: true }).click()
         await verify()
         if (route === 'table') {
-          await playground.getByRole('checkbox', { name: 'Compact density' }).check()
+          await playground.getByRole('switch', { name: 'Compact', exact: true }).check()
           for (const mode of ['none', 'single', 'multi']) {
             await playground.getByRole('combobox', { name: 'Row selection' }).selectOption(mode)
             await verify()
           }
-          await playground.getByRole('checkbox', { name: 'Compact density' }).uncheck()
+          await playground.getByRole('switch', { name: 'Compact', exact: true }).uncheck()
         } else if (route === 'fields') {
           await playground.getByRole('checkbox', { name: 'Disabled' }).check()
         } else if (route === 'toast') {
@@ -442,6 +473,63 @@ test('toast notification types replace the title control and retain dismissal an
   }
 })
 
+test('standalone Filter supports real multi-selection summaries and is absent from Table', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 })
+  await page.goto('/#table')
+  await expect(page.getByRole('switch', { name: 'Filters', exact: true })).toHaveCount(0)
+  await expect(page.locator('.filter-row')).toHaveCount(0)
+  await page.getByRole('navigation', { name: 'Design system' }).getByRole('link', { name: 'Filter', exact: true }).click()
+  await expect(page).toHaveURL(/#filter$/)
+  const playground = page.getByRole('region', { name: 'Filter playground' })
+  const filters = playground.getByRole('group', { name: 'Filters', exact: true })
+  const stage = playground.locator('.preview-stage')
+  const height = await stage.evaluate(element => element.getBoundingClientRect().height)
+  await expect(playground.locator('.controls-panel')).toHaveCount(0)
+  await expect(playground.getByRole('table')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'View in Figma', exact: true })).toHaveAttribute('href', /node-id=7703-12912$/)
+  await expect(filters.locator('.filter-pill')).toHaveCount(4)
+  await expect(filters.getByRole('button', { name: 'Filter 1: Value', exact: true })).toBeVisible()
+  await expect(filters.getByRole('button', { name: 'Filter 2: Value (+1)', exact: true })).toBeVisible()
+  await expect(filters.locator('.filter-pill').first()).toHaveCSS('height', '24px')
+  await expect(filters.locator('.filter-pill.is-active').first()).toHaveCSS('background-color', 'rgb(235, 243, 252)')
+  await expect(filters.locator('.filter-pill').first().getByRole('button')).toHaveCSS('font-size', '12px')
+  await filters.getByRole('button', { name: 'Filter 2: Value (+1)', exact: true }).click()
+  await expect(page.getByRole('menuitemcheckbox', { name: 'Value (+1)', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('menuitemcheckbox', { name: 'Value', exact: true })).toBeChecked()
+  await expect(page.getByRole('menuitemcheckbox', { name: 'Second value', exact: true })).toBeChecked()
+  await page.getByRole('menuitemcheckbox', { name: 'Third value', exact: true }).click()
+  await expect(filters.getByRole('button', { name: 'Filter 2: Value (+2)', exact: true })).toBeVisible()
+  await page.getByRole('menuitemcheckbox', { name: 'Second value', exact: true }).click()
+  await expect(filters.getByRole('button', { name: 'Filter 2: Value (+1)', exact: true })).toBeVisible()
+  await page.getByRole('menuitemcheckbox', { name: 'Third value', exact: true }).click()
+  await expect(filters.getByRole('button', { name: 'Filter 2: Value', exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await filters.getByRole('button', { name: 'Clear filter 2', exact: true }).click()
+  await expect(filters.getByRole('button', { name: 'Filter 2', exact: true })).toBeVisible()
+  await filters.getByRole('button', { name: 'Filter 3', exact: true }).click()
+  await page.getByRole('menuitemcheckbox', { name: 'Second value', exact: true }).click()
+  await expect(filters.getByRole('button', { name: 'Filter 3: Second value', exact: true })).toBeVisible()
+  await page.getByRole('menuitemcheckbox', { name: 'Value', exact: true }).click()
+  await expect(filters.getByRole('button', { name: 'Filter 3: Second value (+1)', exact: true })).toBeVisible()
+  await page.getByRole('menuitem', { name: 'Clear filter', exact: true }).click()
+  await expect(filters.getByRole('button', { name: 'Filter 3', exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(filters.getByRole('status')).toHaveText('Filter 3 cleared.')
+  await filters.getByRole('button', { name: 'Add filter', exact: true }).click()
+  await expect(filters.locator('.filter-pill')).toHaveCount(5)
+  await filters.getByRole('button', { name: 'Filter 5', exact: true }).click()
+  await page.getByRole('menuitemcheckbox', { name: 'Value', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await expect(filters.getByRole('button', { name: 'Filter 5: Value', exact: true })).toBeVisible()
+  await filters.getByRole('button', { name: 'Reset all', exact: true }).click()
+  await expect(filters.locator('.filter-pill')).toHaveCount(4)
+  await expect(filters.locator('.is-active')).toHaveCount(0)
+  await playground.getByRole('button', { name: '375px', exact: true }).click()
+  expect(await filters.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+  expect(await stage.evaluate(element => element.getBoundingClientRect().height)).toBe(height)
+  expect(await stage.evaluate(element => element.scrollHeight <= element.clientHeight)).toBe(true)
+})
+
 test('table search, selection, deletion, add, sort, and density work', async ({ page }) => {
   await page.goto('/#table')
   const playground = page.getByRole('region', { name: 'Table playground' })
@@ -471,44 +559,31 @@ test('table search, selection, deletion, add, sort, and density work', async ({ 
   await expect(table.locator('th[aria-sort]')).toHaveAttribute('aria-sort', 'descending')
   await page.getByRole('combobox', { name: 'Row selection' }).selectOption('none')
   await expect(table.getByRole('checkbox')).toHaveCount(0)
-  await page.getByRole('checkbox', { name: 'Compact density' }).check()
+  await page.getByRole('switch', { name: 'Compact', exact: true }).check()
   await expect(table.locator('tbody tr').first().locator('td').first()).toHaveCSS('height', '32px')
 })
 
-test('component header actions put accessibility before specifications without an accessibility section', async ({ page }) => {
+test('component headers have one Figma link without an accessibility section', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 1000 })
-  for (const route of ['table', 'dialog', 'drawer', 'picker', 'navigation', 'toast', 'fields', 'global-header', 'page-header', 'main-template']) {
+  for (const route of ['table', 'filter', 'dialog', 'drawer', 'picker', 'navigation', 'toast', 'fields', 'global-header', 'page-header', 'main-template']) {
     await page.goto(`/#${route}`)
     const actions = page.locator('.detail-content > .detail-title .detail-actions')
-    const accessibility = actions.locator('.source-button').first()
-    const specifications = actions.getByRole('link', { name: 'View specifications', exact: true })
-    await expect(accessibility).toHaveText('View accessibility')
-    await expect(accessibility.locator('svg[aria-hidden="true"]')).toBeVisible()
-    await expect(accessibility.locator('img')).toHaveCount(0)
+    const specifications = actions.getByRole('link', { name: 'View in Figma', exact: true })
+    await expect(actions.locator('.source-button')).toHaveCount(1)
+    await expect(actions.getByRole('link')).toHaveCount(1)
     await expect(specifications.locator('img[src="/assets/figma.svg"]')).toBeVisible()
     await expect(specifications).toHaveAttribute('target', '_blank')
     await expect(specifications).toHaveAttribute('rel', 'noreferrer')
-    const accessibilityBox = await accessibility.boundingBox()
-    const specificationsBox = await specifications.boundingBox()
-    expect(accessibilityBox!.x + accessibilityBox!.width).toBeLessThanOrEqual(specificationsBox!.x)
-    await expect(page.getByRole('link', { name: 'View in Figma', exact: true })).toHaveCount(0)
+    await expect(page.getByText('View accessibility', { exact: true })).toHaveCount(0)
+    await expect(page.getByText('View specifications', { exact: true })).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Usage', exact: true })).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Design details', exact: true })).toHaveCount(0)
     await expect(page.locator('.guidance-grid')).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Accessibility', exact: true })).toHaveCount(0)
     await expect(page.getByText('Implementation guidance, not an accessibility certification.')).toHaveCount(0)
-    if (route === 'table') {
-      const link = actions.getByRole('link', { name: 'View accessibility', exact: true })
-      await expect(link).toHaveAttribute('href', 'https://www.figma.com/design/9HK1bvrcxNSso8vHFZFhXo/General?node-id=4846-60114')
-      await expect(link).toHaveAttribute('target', '_blank')
-      await expect(link).toHaveAttribute('rel', 'noreferrer')
-    } else {
-      await expect(actions.getByRole('button', { name: 'View accessibility', exact: true })).toBeDisabled()
-      await expect(actions.getByRole('link', { name: 'View accessibility', exact: true })).toHaveCount(0)
-    }
   }
   await page.setViewportSize({ width: 375, height: 900 })
-  await expect(page.locator('.detail-actions .source-button')).toHaveCount(2)
+  await expect(page.locator('.detail-actions .source-button')).toHaveCount(1)
   expect(await page.locator('.detail-actions').evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
 })
 
@@ -549,7 +624,7 @@ test('table height stays stable through filtering, empty states, and adding item
   await empty.getByRole('button', { name: 'Add item', exact: true }).click()
   await expect(playground.getByRole('table').getByRole('row')).toHaveCount(2)
   expect(await height()).toBe(originalHeight)
-  await playground.getByRole('checkbox', { name: 'Compact density' }).check()
+  await playground.getByRole('switch', { name: 'Compact', exact: true }).check()
   expect(await height()).toBe(originalHeight)
 })
 
@@ -623,8 +698,8 @@ test('table loading reveals rows quickly and loops automatically without replay 
   await page.clock.pauseAt(new Date(clockStart.getTime() + 60_000))
   await page.goto('/#table')
   const loading = page.getByRole('region', { name: 'Loading', exact: true })
-  await expect(loading.getByRole('link', { name: 'View specifications', exact: true })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'View specifications', exact: true })).toHaveCount(1)
+  await expect(loading.getByRole('link', { name: 'View in Figma', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'View in Figma', exact: true })).toHaveCount(1)
   await loading.scrollIntoViewIfNeeded()
   await expect(loading.getByRole('button', { name: 'Replay loading' })).toHaveCount(0)
   const table = loading.getByRole('table')
@@ -722,7 +797,7 @@ test('all catalog pages preserve assets and fit desktop and mobile layouts', asy
   })
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 })
-    for (const route of ['overview', 'colors', 'typography', 'table', 'dialog', 'toast', 'fields', 'global-header', 'page-header', 'main-template']) {
+    for (const route of ['overview', 'colors', 'typography', 'table', 'filter', 'dialog', 'toast', 'fields', 'global-header', 'page-header', 'main-template']) {
     await page.goto(`/#${route}`)
     await expect(page.locator('main h1')).toBeVisible()
     await expect.poll(() => page.locator('img').evaluateAll(images => images.every(image => image.complete && image.naturalWidth > 0))).toBe(true)
